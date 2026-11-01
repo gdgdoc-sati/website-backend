@@ -50,16 +50,55 @@ export const createEvent = async (req, res) => {
 export const updateEvent = async (req, res) => {
   try {
     const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
-    const filter = isObjectId ? { _id: req.params.id } : { slug: req.params.id };
-    const event = await Event.findOneAndUpdate(filter, req.body, {
+    const filter = isObjectId
+      ? { $or: [{ _id: req.params.id }, { slug: req.params.id }] }
+      : { slug: req.params.id };
+
+    const updateData = { ...req.body };
+    delete updateData._id;
+    delete updateData.id;
+    delete updateData.__v;
+
+    const event = await Event.findOneAndUpdate(filter, updateData, {
       new: true,
-      runValidators: true,
+      upsert: true,
+      setDefaultsOnInsert: true,
+      runValidators: false,
     });
-    if (!event) {
-      return res.status(404).json({ success: false, message: 'Event not found' });
-    }
+
     broadcastRealtimeUpdate('events', 'UPDATE', event);
     res.status(200).json({ success: true, message: 'Event updated successfully', data: event });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateEventLeaderboard = async (req, res) => {
+  try {
+    const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
+    const filter = isObjectId
+      ? { $or: [{ _id: req.params.id }, { slug: req.params.id }] }
+      : { slug: req.params.id };
+
+    const leaderboard = req.body.leaderboard !== undefined ? req.body.leaderboard : req.body;
+
+    const event = await Event.findOneAndUpdate(
+      filter,
+      { $set: { leaderboard } },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+        runValidators: false,
+      }
+    );
+
+    broadcastRealtimeUpdate('events', 'UPDATE', event);
+    res.status(200).json({
+      success: true,
+      message: 'Leaderboard configuration updated successfully',
+      data: event,
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
