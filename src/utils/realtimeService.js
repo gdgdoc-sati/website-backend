@@ -7,6 +7,23 @@ const clients = new Set();
  * Handle incoming SSE connection
  */
 export const handleRealtimeStream = (req, res) => {
+  // On Vercel serverless functions, persistent SSE connections hold lambdas open for 300s,
+  // rapidly exhausting Fluid Provisioned Memory (GB-Hrs) and causing runtime timeouts.
+  if (process.env.VERCEL) {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'Access-Control-Allow-Origin': '*',
+    });
+    return res.end(
+      JSON.stringify({
+        status: 'SERVERLESS_MODE',
+        message: 'Persistent SSE stream is disabled on Vercel Serverless to prevent memory exhaustion.',
+        timestamp: Date.now(),
+      })
+    );
+  }
+
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',

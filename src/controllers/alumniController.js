@@ -3,7 +3,7 @@ import { broadcastRealtimeUpdate } from '../utils/realtimeService.js';
 
 export const getAlumni = async (req, res) => {
   try {
-    const list = await Alumni.find().sort({ order: 1, createdAt: 1 });
+    const list = await Alumni.find().sort({ batch: -1, order: 1, createdAt: -1 });
     res.status(200).json({ success: true, count: list.length, data: list });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
